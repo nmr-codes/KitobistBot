@@ -57,6 +57,16 @@ def parse_channel_identifier(raw: str) -> tuple[str | int | None, str | None]:
     return None, None
 
 
+async def verify_bot_is_channel_admin(bot: Bot, chat_id: int) -> bool:
+    """Return True only if the bot is an administrator or creator of the channel."""
+    try:
+        me = await bot.get_me()
+        member = await bot.get_chat_member(chat_id=chat_id, user_id=me.id)
+    except TelegramAPIError:
+        return False
+    return getattr(member, "status", None) in {"administrator", "creator"}
+
+
 async def _render_channels_list(
     callback: CallbackQuery, channel_repo: ChannelRepository
 ) -> None:
@@ -139,6 +149,13 @@ async def msg_channel_ref(
 
     if chat.type != "channel":
         await message.answer("❌ Bu chat kanal emas. Iltimos, Telegram kanal yuboring.")
+        return
+
+    if not await verify_bot_is_channel_admin(bot, chat.id):
+        await message.answer(
+            "❌ Bot ushbu kanalda <b>Administrator</b> emas!\n"
+            "Iltimos, avval botni kanalga Administrator sifatida qo'shing va qayta urinib ko'ring."
+        )
         return
 
     existing = await channel_repo.get_by_channel_id(chat.id)

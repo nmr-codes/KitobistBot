@@ -118,3 +118,23 @@ class TestAdminAndSecurity:
         assert parse_channel_identifier("-1001234567890") == (-1001234567890, None)
         assert parse_channel_identifier("https://t.me/+AbCdEfG") == (None, None)
         assert parse_channel_identifier("not a channel") == (None, None)
+
+    async def test_verify_bot_is_channel_admin(self) -> None:
+        from types import SimpleNamespace
+        from aiogram.methods import GetChatMember
+        from app.handlers.admin.channels import verify_bot_is_channel_admin
+
+        bot = AsyncMock()
+        bot.get_me.return_value = SimpleNamespace(id=999)
+
+        bot.get_chat_member.return_value = SimpleNamespace(status="administrator")
+        assert await verify_bot_is_channel_admin(bot, -1001) is True
+
+        bot.get_chat_member.return_value = SimpleNamespace(status="member")
+        assert await verify_bot_is_channel_admin(bot, -1001) is False
+
+        bot.get_chat_member.side_effect = TelegramForbiddenError(
+            method=GetChatMember(chat_id=-1001, user_id=999),
+            message="Forbidden",
+        )
+        assert await verify_bot_is_channel_admin(bot, -1001) is False
