@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -17,7 +17,9 @@ class Settings(BaseSettings):
     )
 
     bot_token: SecretStr = Field(..., description="Telegram Bot API token")
-    admin_ids: list[int] = Field(default_factory=list, description="Authorized admin Telegram IDs")
+    admin_ids: Annotated[list[int], NoDecode] = Field(
+        default_factory=list, description="Authorized admin Telegram IDs"
+    )
 
     database_url: str = Field(..., description="PostgreSQL connection string")
     db_ssl_mode: Literal["require", "verify-ca", "verify-full", "prefer", "disable"] = "require"

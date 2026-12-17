@@ -20,6 +20,19 @@ class TestAdminAndSecurity:
         assert is_admin(333, admins) is False
         assert is_admin(None, admins) is False
 
+    def test_settings_parses_multiple_admin_ids(self, monkeypatch) -> None:
+        from app.config import Settings
+
+        monkeypatch.setenv("BOT_TOKEN", "123:abc")
+        monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@localhost:5432/db")
+        monkeypatch.setenv("ADMIN_IDS", "111, 222,333")
+        s = Settings(_env_file=None)
+        assert s.admin_ids == [111, 222, 333]
+
+        monkeypatch.setenv("ADMIN_IDS", "[444, 555]")
+        s2 = Settings(_env_file=None)
+        assert s2.admin_ids == [444, 555]
+
     def test_parse_start_referrer_id(self) -> None:
         assert parse_start_referrer_id("12345", 999) == 12345
         assert parse_start_referrer_id("12345", 12345) is None
