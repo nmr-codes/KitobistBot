@@ -156,8 +156,14 @@ def build_share_url(referral_link: str, promo_text: str) -> str:
 
 def format_promo_caption(template: str, bot_username: str, user_id: int) -> str:
     referral_link = build_referral_link(bot_username, user_id)
-    if "{referral_link}" in template:
-        return template.format(referral_link=referral_link)
-    if "{bot_username}" in template or "{user_id}" in template:
-        return template.format(bot_username=bot_username, user_id=user_id)
+    if (
+        "{referral_link}" in template
+        or "{bot_username}" in template
+        or "{user_id}" in template
+    ):
+        return (
+            template.replace("{referral_link}", referral_link)
+            .replace("{bot_username}", bot_username)
+            .replace("{user_id}", str(user_id))
+        )
     return f"{template}\n\n👉 <b>Sizning shaxsiy taklif havolangiz:</b>\n{referral_link}"

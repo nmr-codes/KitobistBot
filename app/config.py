@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Annotated, Any, Literal
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -54,14 +55,24 @@ class Settings(BaseSettings):
     @field_validator("database_url", mode="before")
     @classmethod
     def normalize_database_url(cls, value: str) -> str:
-        """Ensure asyncpg driver scheme is used for PostgreSQL URLs."""
+        """Ensure asyncpg driver scheme is used and strip unsupported query params."""
         if not isinstance(value, str) or not value.strip():
             raise ValueError("DATABASE_URL must be a non-empty string")
         url = value.strip()
         if url.startswith("postgres://"):
-            return "postgresql+asyncpg://" + url[len("postgres://") :]
-        if url.startswith("postgresql://"):
-            return "postgresql+asyncpg://" + url[len("postgresql://") :]
+            url = "postgresql+asyncpg://" + url[len("postgres://") :]
+        elif url.startswith("postgresql://"):
+            url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+
+        parsed = urlparse(url)
+        if parsed.query:
+            # asyncpg rejects sslmode/pgbouncer in URL query params
+            filtered_qs = [
+                (k, v)
+                for k, v in parse_qsl(parsed.query, keep_blank_values=True)
+                if k.lower() not in {"sslmode", "pgbouncer"}
+            ]
+            url = urlunparse(parsed._replace(query=urlencode(filtered_qs)))
         return url
 
     @field_validator("redis_url", mode="before")

@@ -3,7 +3,7 @@ from __future__ import annotations
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, Message
 
 from app.keyboards import (
     main_menu_keyboard,
@@ -48,11 +48,13 @@ async def on_check_subscription(
         return
 
     await callback.answer()
-    if callback.message is not None:
-        try:
-            await callback.message.delete()
-        except TelegramAPIError:
-            pass
+    if not isinstance(callback.message, Message):
+        return
+
+    try:
+        await callback.message.delete()
+    except TelegramAPIError:
+        pass
 
     user = await user_service.get_user(tg_user.id)
     if user is None:
@@ -63,13 +65,10 @@ async def on_check_subscription(
         )
 
     if user.is_banned:
-        if callback.message is not None:
-            await callback.message.answer(BANNED_USER_TEXT)
+        await callback.message.answer(BANNED_USER_TEXT)
         return
 
     target_chat = callback.message
-    if target_chat is None:
-        return
 
     if not user.is_registered:
         await state.set_state(RegistrationStates.waiting_for_phone)

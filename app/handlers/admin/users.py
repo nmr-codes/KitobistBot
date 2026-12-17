@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import BufferedInputFile, CallbackQuery, Message
 
@@ -254,8 +255,11 @@ async def cb_user_reconcile(
     new_score = await user_service.reconcile_score(target_id)
     user = await user_service.get_user(target_id)
     await callback.answer(f"Qayta hisoblandi: {new_score}", show_alert=True)
-    if user is not None and callback.message is not None:
-        await callback.message.edit_text(
-            _format_user_card(user),
-            reply_markup=admin_user_manage_keyboard(user),
-        )
+    if user is not None and isinstance(callback.message, Message):
+        try:
+            await callback.message.edit_text(
+                _format_user_card(user),
+                reply_markup=admin_user_manage_keyboard(user),
+            )
+        except TelegramBadRequest:
+            pass

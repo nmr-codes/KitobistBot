@@ -15,7 +15,10 @@ class LeaderboardService:
 
     @staticmethod
     def format_entry(rank: int, user: User) -> str:
-        safe_name = escape_html(user.full_name)
+        raw_name = user.full_name.strip()
+        if len(raw_name) > 40:
+            raw_name = raw_name[:39] + "…"
+        safe_name = escape_html(raw_name)
         if user.username:
             display = f"{safe_name} (@{escape_html(user.username)})"
         else:

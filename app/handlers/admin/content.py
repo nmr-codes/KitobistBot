@@ -84,7 +84,8 @@ async def msg_content_update(
             if not message.text:
                 await message.answer("❌ Iltimos, matn yuboring.")
                 return
-            text_val = message.html_text or message.text
+            # Preserve raw HTML tags when typed directly without Telegram rich entities
+            text_val = message.html_text if message.entities else message.text
             if target == "prizes_caption":
                 await settings_service.set_prizes_caption(text_val)
             elif target == "promo_caption":

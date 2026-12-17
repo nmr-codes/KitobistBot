@@ -5,7 +5,7 @@ import re
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, Message, MessageOriginChannel
 
 from app.keyboards.admin import (
     admin_back_keyboard,
@@ -108,7 +108,11 @@ async def msg_channel_ref(
     lookup_target: str | int | None = None
     default_link: str | None = None
 
-    if message.forward_from_chat is not None and message.forward_from_chat.type == "channel":
+    if isinstance(message.forward_origin, MessageOriginChannel):
+        lookup_target = message.forward_origin.chat.id
+        if message.forward_origin.chat.username:
+            default_link = f"https://t.me/{message.forward_origin.chat.username}"
+    elif message.forward_from_chat is not None and message.forward_from_chat.type == "channel":
         lookup_target = message.forward_from_chat.id
         if message.forward_from_chat.username:
             default_link = f"https://t.me/{message.forward_from_chat.username}"
@@ -238,8 +242,10 @@ async def msg_channel_link(
 @router.callback_query(F.data.startswith("admin:ch_view:"))
 async def cb_channel_view(
     callback: CallbackQuery,
+    state: FSMContext,
     channel_repo: ChannelRepository,
 ) -> None:
+    await state.clear()
     await callback.answer()
     ch_id = int((callback.data or "").split(":")[-1])
     channel = await channel_repo.get_by_id(ch_id)
@@ -265,6 +271,7 @@ async def cb_channel_view(
 @router.callback_query(F.data.startswith("admin:ch_toggle:"))
 async def cb_channel_toggle(
     callback: CallbackQuery,
+    state: FSMContext,
     channel_repo: ChannelRepository,
     user_repo: UserRepository,
 ) -> None:
@@ -282,7 +289,7 @@ async def cb_channel_toggle(
             details=f"channel_id={updated.channel_id}; is_active={updated.is_active}",
         )
     await callback.answer("Yangilandi")
-    await cb_channel_view(callback, channel_repo)
+    await cb_channel_view(callback, state, channel_repo)
 
 
 @router.callback_query(F.data.startswith("admin:ch_delete:"))

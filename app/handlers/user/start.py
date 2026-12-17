@@ -37,7 +37,7 @@ async def cmd_start(
     subscription_service: SubscriptionService,
     channel_repo: ChannelRepository,
 ) -> None:
-    if message.from_user is None:
+    if message.from_user is None or message.chat.type != "private":
         return
 
     tg_user = message.from_user

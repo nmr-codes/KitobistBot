@@ -29,6 +29,10 @@ class SubscriptionMiddleware(BaseMiddleware):
         if from_user is None:
             return await handler(event, data)
 
+        # Ignore group/channel messages for user contest flows
+        if isinstance(event, Message) and event.chat.type != "private":
+            return None
+
         # Let /start, /admin, and check_subscription handle their own flows
         if isinstance(event, Message):
             text = event.text or ""

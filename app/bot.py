@@ -7,6 +7,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.fsm.storage.base import BaseStorage
 from aiogram.fsm.storage.redis import RedisStorage
+from aiogram.types import ErrorEvent
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
@@ -49,4 +50,9 @@ def create_dispatcher(
 
     dp.include_router(build_admin_router())
     dp.include_router(build_user_router())
+
+    @dp.error()
+    async def on_error(event: ErrorEvent) -> None:
+        logger.exception("Unhandled error processing update: %s", event.exception)
+
     return dp
