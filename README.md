@@ -124,7 +124,22 @@ docker compose logs -f bot
 docker compose down
 ```
 
-## 10. Backing Up and Restoring the Database
+## 10. Deploying on Render
+
+The repository includes a [render.yaml](render.yaml) Blueprint and a built-in `/health` HTTP endpoint (automatically enabled when Render sets `PORT`).
+
+1. Push your code to GitHub.
+2. In the **Render Dashboard**, click **New → Blueprint** (or **New → Web Service**) and connect your repository.
+3. Set the required secret environment variables:
+   - `BOT_TOKEN`: Your Telegram bot token from `@BotFather`.
+   - `ADMIN_IDS`: Comma-separated Telegram user IDs.
+   - `DATABASE_URL`: Your Supabase **Session** or **Transaction Pooler** URI (`postgresql+asyncpg://...`).
+   - `DB_SSL_MODE=require` and `DB_POOLER_MODE=true` (if using Transaction Pooler port `6543`).
+4. Render will run `pip install --upgrade pip && pip install .` during build, then `alembic upgrade head && python -m app.main` on startup.
+
+> **Note:** On Render's Free Web Service tier, services spin down after 15 minutes of inactivity without incoming HTTP traffic. For 24/7 uninterrupted bot polling, use a paid **Background Worker** or keep the `/health` endpoint pinged.
+
+## 11. Backing Up and Restoring the Database
 
 ### Backup (pg_dump)
 
