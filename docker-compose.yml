@@ -15,9 +15,9 @@ services:
         max-size: "10m"
         max-file: "5"
     healthcheck:
-      test: ["CMD", "python", "-c", "import asyncio, sys; from sqlalchemy import text; from app.config import get_settings; from app.database.engine import create_engine; s=get_settings(); e=create_engine(s); asyncio.run((lambda: e.connect())()); sys.exit(0)"]
+      test: ["CMD", "python", "-c", "import asyncio; from sqlalchemy import text; from app.config import get_settings; from app.database.engine import create_engine\nasync def ok():\n e=create_engine(get_settings())\n async with e.connect() as c: await c.execute(text('SELECT 1'))\n await e.dispose()\nasyncio.run(ok())"]
       interval: 60s
-      timeout: 10s
+      timeout: 15s
       retries: 3
       start_period: 20s
 
