@@ -66,6 +66,11 @@ async def _process_phone_submission(
         reply_markup=quick_actions_keyboard(),
     )
 
+    if referral_result.restored_points > 0:
+        await message.answer(
+            f"♻️ Oldingi botdagi natijangiz tiklandi! Hisobingizga <b>{referral_result.restored_points} ball</b> qaytarildi."
+        )
+
     if referral_result.credited and referral_result.referrer_id is not None:
         try:
             await bot.send_message(

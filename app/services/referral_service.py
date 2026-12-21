@@ -15,6 +15,7 @@ class ReferralResult:
     referrer_id: int | None
     status: str
     invited_user_name: str
+    restored_points: int = 0
 
 
 class ReferralService:

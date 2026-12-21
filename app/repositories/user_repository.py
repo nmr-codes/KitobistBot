@@ -221,6 +221,14 @@ class UserRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
+    async def has_score_adjustment_with_reason(self, *, user_id: int, reason: str) -> bool:
+        stmt = select(ScoreAdjustment.id).where(
+            ScoreAdjustment.user_id == user_id,
+            ScoreAdjustment.reason == reason,
+        ).limit(1)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none() is not None
+
     async def add_audit_log(
         self,
         *,

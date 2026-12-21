@@ -6,6 +6,7 @@ from app.database.models.user import User
 from app.exceptions import UserNotFoundError, ValidationError
 from app.repositories.user_repository import UserRepository
 from app.services.referral_service import ReferralResult, ReferralService
+from app.services.score_restore_service import restore_legacy_score_if_eligible
 from app.utils.phone import normalize_uz_phone
 from app.utils.security import parse_start_referrer_id
 
@@ -63,6 +64,10 @@ class UserService:
         await self.user_repo.session.flush()
 
         referral_result = await referral_service.qualify_and_credit(user)
+        if not user.is_banned:
+            referral_result.restored_points = await restore_legacy_score_if_eligible(
+                self.user_repo, user.id
+            )
         return user, referral_result
 
     async def set_ban_status(

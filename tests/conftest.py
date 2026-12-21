@@ -158,6 +158,11 @@ class InMemoryUserRepository:
         items.sort(key=lambda a: a.created_at, reverse=True)
         return items[:limit]
 
+    async def has_score_adjustment_with_reason(self, *, user_id: int, reason: str) -> bool:
+        return any(
+            a.user_id == user_id and a.reason == reason for a in self.score_adjustments
+        )
+
     async def add_audit_log(
         self,
         *,

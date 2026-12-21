@@ -202,3 +202,41 @@ class TestReferralEngine:
         reconciled = await user_service.reconcile_score(100)
         assert reconciled == 4
         assert ref.referral_count == 4
+
+    async def test_legacy_score_restored_after_onboarding_only_once(
+        self, user_repo: InMemoryUserRepository
+    ) -> None:
+        user_service = UserService(user_repo)  # type: ignore[arg-type]
+        referral_service = ReferralService(user_repo)  # type: ignore[arg-type]
+
+        # User in top-25 legacy list (8593329995 -> 80 points)
+        legacy_user = await user_service.handle_start(
+            user_id=8593329995, full_name="Тахиржановна_Ф", username=None
+        )
+        # Before onboarding completes, score is still 0
+        assert legacy_user.referral_count == 0
+
+        # Complete onboarding
+        _, res1 = await user_service.complete_registration(
+            user_id=8593329995, raw_phone="931234567", referral_service=referral_service
+        )
+        assert res1.restored_points == 80
+        assert legacy_user.referral_count == 80
+
+        # Duplicate registration / reconciliation must not double-restore or wipe points
+        _, res2 = await user_service.complete_registration(
+            user_id=8593329995, raw_phone="931234567", referral_service=referral_service
+        )
+        assert res2.restored_points == 0
+        assert await user_service.reconcile_score(8593329995) == 80
+        assert legacy_user.referral_count == 80
+
+        # Non-legacy user gets 0 restored points
+        normal_user = await user_service.handle_start(
+            user_id=999888777, full_name="Normal", username=None
+        )
+        _, res_norm = await user_service.complete_registration(
+            user_id=999888777, raw_phone="931112233", referral_service=referral_service
+        )
+        assert res_norm.restored_points == 0
+        assert normal_user.referral_count == 0
